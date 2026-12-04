@@ -103,7 +103,7 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                     checked = settings.sponsorBlockEnabled,
                 ) { settings.sponsorBlockEnabled = it }
             }
-            if (host.platform == SettingsPlatform.ANDROID) {
+            if (host.platform != SettingsPlatform.IOS) {
                 switch(
                     id = "djEnabled",
                     title = stringResource(Res.string.dj_mode),

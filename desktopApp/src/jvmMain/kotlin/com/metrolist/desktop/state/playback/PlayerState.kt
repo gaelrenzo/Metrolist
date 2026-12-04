@@ -65,6 +65,7 @@ import com.metrolist.shared.model.isVideoSong
 import com.metrolist.shared.model.moveSelection
 import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.playback.DESKTOP_PRELOAD_MIN_POSITION_MS
+import com.metrolist.shared.playback.DjSession
 import com.metrolist.shared.playback.MusicPlayer
 import com.metrolist.shared.playback.MusicQueue
 import com.metrolist.shared.playback.MusicQueueSnapshot
@@ -1948,6 +1949,9 @@ object PlayerState {
                 if (it) rearmPendingExplicitRadioBootstrap()
             }
         }
+        DesktopDjAnnouncer(scope, player.currentSong, { GlobalContext.get().get() }) { ducked ->
+            if (!castManager.state.value.isConnected) updateVideoAudioRouting(if (ducked) volume * DjSession.DUCK_VOLUME else volume)
+        }.start()
         scope.launch {
             PlaybackNetworkStateStore.state
                 .map { it.connected }

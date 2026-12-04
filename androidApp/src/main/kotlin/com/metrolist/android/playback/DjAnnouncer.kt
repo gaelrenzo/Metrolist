@@ -12,33 +12,32 @@ import android.media.AudioManager
 import android.os.Build
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import com.metrolist.android.R
 import com.metrolist.android.data.PlayHistoryRepository
 import com.metrolist.shared.api.lyrics.LyricsTranslationClient
 import com.metrolist.shared.model.SongItem
-import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.playback.DjSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import java.util.UUID
-import java.util.concurrent.TimeUnit
 
-/**
- * Spotify-style DJ: every few songs a voice introduces the song that is starting, ducking the music while it speaks.
- * Lines come from localized templates, or from the lyrics AI provider when "DJ with AI" is on (templates stay the fallback).
- */
+/** Speaks [DjSession] lines with Android text-to-speech, ducking the music through transient audio focus. */
 internal class DjAnnouncer(
     private val context: Context,
     private val scope: CoroutineScope,
     private val currentSong: StateFlow<SongItem?>,
-    private val history: PlayHistoryRepository,
-    private val aiClient: LyricsTranslationClient,
+    history: PlayHistoryRepository,
+    aiClient: LyricsTranslationClient,
 ) {
+    private val session =
+        DjSession(aiClient) {
+            history
+                .getArtistStats(limit = 3, sinceMs = System.currentTimeMillis() - DjSession.FAVORITES_WINDOW_MS)
+                .map { it.name }
+        }
     private val audioManager = context.getSystemService(AudioManager::class.java)
     private val speechAttributes =
         AudioAttributes
@@ -57,22 +56,11 @@ internal class DjAnnouncer(
         }
     private var tts: TextToSpeech? = null
     private var ttsReady = false
-    private var songsSinceLine = SONGS_PER_BLOCK
-    private var previousSong: SongItem? = null
-    private var spokeOnce = false
 
     fun start() {
         scope.launch {
-            currentSong.filterNotNull().distinctUntilChangedBy { it.id }.collectLatest { song ->
-                val previous = previousSong
-                previousSong = song
-                if (!Settings.shared.djEnabled) {
-                    songsSinceLine = SONGS_PER_BLOCK
-                    return@collectLatest
-                }
-                if (++songsSinceLine < SONGS_PER_BLOCK) return@collectLatest
-                songsSinceLine = 0
-                speak(line(song, previous))
+            currentSong.filterNotNull().collectLatest { song ->
+                session.onSongStarted(song, Locale.getDefault().toLanguageTag())?.let(::speak)
             }
         }
     }
@@ -81,44 +69,6 @@ internal class DjAnnouncer(
         tts?.shutdown()
         tts = null
         abandonFocus()
-    }
-
-    private suspend fun line(
-        song: SongItem,
-        previous: SongItem?,
-    ): String {
-        val artist = song.artists.joinToString { it.name }
-        val favorites =
-            runCatching { history.getArtistStats(limit = 3, sinceMs = System.currentTimeMillis() - FAVORITES_WINDOW_MS) }
-                .getOrDefault(emptyList())
-                .map { it.name }
-        if (Settings.shared.djUseAi) {
-            val settings = Settings.shared
-            val provider = settings.lyricsAiProvider
-            val (apiKey, baseUrl) = settings.lyricsAiCredentials(provider)
-            val aiLine =
-                withTimeoutOrNull(AI_TIMEOUT_MS) {
-                    aiClient
-                        .writeDjLine(
-                            provider = provider,
-                            apiKey = apiKey,
-                            baseUrl = baseUrl,
-                            model = settings.lyricsAiModel,
-                            languageTag = Locale.getDefault().toLanguageTag(),
-                            currentSong = "${song.title} - $artist",
-                            previousSong = previous?.let { p -> "${p.title} - ${p.artists.joinToString { it.name }}" },
-                            favoriteArtists = favorites,
-                        ).getOrNull()
-                }
-            if (aiLine != null) return aiLine
-        }
-        val favorite = favorites.firstOrNull { fav -> song.artists.any { it.name == fav } }
-        return when {
-            !spokeOnce || previous == null -> context.getString(R.string.dj_line_first, song.title, artist)
-            favorite != null -> context.getString(R.string.dj_line_favorite, favorite, song.title, artist)
-            (0..1).random() == 0 -> context.getString(R.string.dj_line_next, previous.title, song.title, artist)
-            else -> context.getString(R.string.dj_line_switch, song.title, artist)
-        }.also { spokeOnce = true }
     }
 
     private fun speak(text: String) {
@@ -157,11 +107,5 @@ internal class DjAnnouncer(
 
     private fun abandonFocus() {
         focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
-    }
-
-    private companion object {
-        const val SONGS_PER_BLOCK = 4
-        const val AI_TIMEOUT_MS = 8_000L
-        val FAVORITES_WINDOW_MS = TimeUnit.DAYS.toMillis(30)
     }
 }
