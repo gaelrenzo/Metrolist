@@ -13,6 +13,7 @@ import com.metrolist.shared.model.isVideoSong
 import com.metrolist.shared.playback.PlaybackCrossfadeController
 import com.metrolist.shared.playback.SleepTimerController
 import com.metrolist.shared.playback.ffmpeg.DirectPlaybackCache
+import com.metrolist.shared.playback.playbackCrossfadeBassCutDb
 import com.metrolist.shared.playback.playbackCrossfadeDurationMs
 import com.metrolist.shared.playback.playbackCrossfadeGains
 import com.metrolist.shared.playback.playbackCrossfadeProgress
@@ -451,6 +452,7 @@ internal class AndroidQueueTransitions(
                     if (!isPreloadedPlaybackModeCurrent() || !player.isPreloadedPlaybackActive(token)) {
                         val advanceAfterAbort = crossfadeCompletionGuard.takeConsumedCompletion()
                         player.setTransitionVolume(100f)
+                        player.setCrossfadeBassCut(0f, 0f)
                         crossfadeController.cancel()
                         crossfadeCompletionGuard.clear()
                         cancelNextTrackPreload()
@@ -471,6 +473,8 @@ internal class AndroidQueueTransitions(
                         )
                     val (outgoingGain, incomingGain) = playbackCrossfadeGains(progress)
                     player.setCrossfadeVolumes(outgoingGain * 100f, incomingGain * 100f)
+                    val (outgoingCut, incomingCut) = playbackCrossfadeBassCutDb(progress)
+                    player.setCrossfadeBassCut(outgoingCut, incomingCut)
                     crossfadeController.update(
                         progress = progress,
                         positionMs = player.nextPlaybackPositionMs,
@@ -499,6 +503,7 @@ internal class AndroidQueueTransitions(
                     cancelNextTrackPreload(resetAttempt = false)
                     if (!advanceAfterAbort && expectedInstanceId == player.currentPlaybackInstanceId) player.skipToNext()
                 }
+                player.setCrossfadeBassCut(0f, 0f)
                 isCrossfading = false
                 crossfadeJob = null
                 if (advanceAfterAbort) onAdvance()
@@ -512,6 +517,7 @@ internal class AndroidQueueTransitions(
         crossfadeCompletionGuard.clear()
         if (isCrossfading) {
             player.setCrossfadeVolumes(100f, 0f)
+            player.setCrossfadeBassCut(0f, 0f)
         }
         player.cancelNext()
         isCrossfading = false

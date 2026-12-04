@@ -12,6 +12,7 @@ import com.metrolist.shared.equalizer.EqualizerProfiles
 import com.metrolist.shared.equalizer.MAX_AUDIO_BOOST_DB
 import com.metrolist.shared.equalizer.MIN_AUDIO_PREAMP_DB
 import com.metrolist.shared.equalizer.ParametricEqualizer
+import com.metrolist.shared.playback.BassSwapFilter
 import java.nio.ByteBuffer
 
 /** Bypasses non-16-bit PCM to avoid failing playback on unsupported formats. */
@@ -29,6 +30,11 @@ internal class EqualizerAudioProcessor(
 
     @Volatile private var gainReductionDb = 0f
 
+    @Volatile private var bassSwap: BassSwapFilter? = null
+
+    /** Crossfade bass cut in dB, set by the transition loop; 0 leaves the audio untouched. */
+    @Volatile var bassCutDb = 0f
+
     fun diagnosticDetails(): Map<String, String> =
         mapOf(
             "eqSampleRate" to configuredFormat.sampleRate.toString(),
@@ -41,6 +47,7 @@ internal class EqualizerAudioProcessor(
         configuredFormat = inputAudioFormat
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) return AudioProcessor.AudioFormat.NOT_SET
         equalizer = ParametricEqualizer(inputAudioFormat.sampleRate, inputAudioFormat.channelCount)
+        bassSwap = BassSwapFilter(inputAudioFormat.sampleRate, inputAudioFormat.channelCount)
         return inputAudioFormat
     }
 
@@ -59,6 +66,10 @@ internal class EqualizerAudioProcessor(
         inputBuffer.position(inputBuffer.limit())
         if (eq != null) {
             eq.processPcm16(samples, count, boostDb)
+        }
+        bassSwap?.let {
+            it.cutDb = bassCutDb
+            it.process(samples, count - count % inputAudioFormat.channelCount)
         }
         gainReductionDb = eq?.gainReductionDb?.toFloat() ?: 0f
         AudioSpectrumMeter.accept(
@@ -79,6 +90,7 @@ internal class EqualizerAudioProcessor(
 
     override fun onReset() {
         equalizer = null
+        bassSwap = null
         configuredFormat = AudioProcessor.AudioFormat.NOT_SET
         gainReductionDb = 0f
     }

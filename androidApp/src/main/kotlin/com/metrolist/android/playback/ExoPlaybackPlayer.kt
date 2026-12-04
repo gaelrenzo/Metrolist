@@ -2018,6 +2018,19 @@ class ExoPlaybackPlayer(
         applyPlaybackGains()
     }
 
+    override fun setCrossfadeBassCut(
+        outgoingDb: Float,
+        incomingDb: Float,
+    ) {
+        if (outgoingDb == 0f && incomingDb == 0f) {
+            // Players are reused after a swap, so clear every one rather than only the current pair.
+            silenceSupport.values.forEach { it.setBassCut(0f) }
+            return
+        }
+        silenceSupport[exo]?.setBassCut(outgoingDb)
+        nextPlayer?.let { silenceSupport[it]?.setBassCut(incomingDb) }
+    }
+
     override fun setNextVolume(level: Float) {
         nextTransitionGain = (level / 100f).coerceIn(0f, 1f)
         applyPlaybackGains()

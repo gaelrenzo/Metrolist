@@ -60,6 +60,10 @@ internal class SilenceSkippingSupport(
     var audioOutputDetails: Map<String, String> = emptyMap()
         private set
 
+    fun setBassCut(db: Float) {
+        equalizer?.bassCutDb = db
+    }
+
     fun audioDiagnosticDetails(): Map<String, String> = positionDiagnostics + audioOutputDetails + equalizer?.diagnosticDetails().orEmpty()
 
     val renderersFactory =

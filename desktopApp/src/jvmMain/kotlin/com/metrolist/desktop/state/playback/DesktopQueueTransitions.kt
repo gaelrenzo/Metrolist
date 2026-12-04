@@ -4,6 +4,7 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.isPodcast
 import com.metrolist.shared.playback.MusicPlayer
 import com.metrolist.shared.playback.MusicQueue
+import com.metrolist.shared.playback.playbackCrossfadeBassCutDb
 import com.metrolist.shared.playback.playbackCrossfadeGains
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.youtube.playback.PlaybackResource
@@ -245,6 +246,8 @@ internal class DesktopQueueTransitions(
                 val (outgoingGain, incomingGain) = playbackCrossfadeGains(progress)
                 player.setTransitionVolume(outgoingGain * 100f)
                 player.setNextVolume(incomingGain * 100f)
+                val (outgoingCut, incomingCut) = playbackCrossfadeBassCutDb(progress)
+                player.setCrossfadeBassCut(outgoingCut, incomingCut)
             }
             if (progress < 1f) {
                 combine(
@@ -279,6 +282,7 @@ internal class DesktopQueueTransitions(
         onSongChanged(next, resource, originalSong?.id)
         player.setTransitionVolume(100f)
         player.setNextVolume(0f)
+        player.setCrossfadeBassCut(0f, 0f)
         player.setCrossfadeSampling(null)
         isCrossfading = false
         player.isCrossfading = false
@@ -289,6 +293,7 @@ internal class DesktopQueueTransitions(
     }
 
     private fun resetCrossfade() {
+        player.setCrossfadeBassCut(0f, 0f)
         isCrossfading = false
         player.isCrossfading = false
         player.setCrossfadeSampling(null)

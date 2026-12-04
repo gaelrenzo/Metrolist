@@ -93,6 +93,12 @@ interface AndroidPlaybackPlayer {
 
     fun setNextVolume(level: Float)
 
+    /** Bass cut in dB on the outgoing and incoming player during a crossfade; (0, 0) clears it everywhere. */
+    fun setCrossfadeBassCut(
+        outgoingDb: Float,
+        incomingDb: Float,
+    ) = Unit
+
     fun setCrossfadeVolumes(
         outgoingLevel: Float,
         incomingLevel: Float,

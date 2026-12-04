@@ -1308,6 +1308,17 @@ class MusicPlayer(
         player.close()
     }
 
+    /** Bass cut in dB on the outgoing and incoming song during a crossfade; 0 leaves the audio untouched. */
+    fun setCrossfadeBassCut(
+        outgoingDb: Float,
+        incomingDb: Float,
+    ) {
+        synchronized(playerLock) {
+            audioPlayer.setBassCut(outgoingDb)
+            nextPlayer?.setBassCut(incomingDb)
+        }
+    }
+
     fun setNextVolume(level: Float) {
         synchronized(playerLock) {
             nextTransitionGain = (level / 100f).coerceIn(0f, 1f)

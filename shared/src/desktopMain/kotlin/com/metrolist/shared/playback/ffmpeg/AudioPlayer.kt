@@ -118,6 +118,7 @@ class AudioPlayer(
 
     private var currentVolume = 1.0f
     private var normalizationGain = 1f
+    private var bassCutDb = 0f
     private var audioOutputEnabled = true
     private var preferredDevice: Any? = null
     private var currentPlaybackPitch = 1f
@@ -203,6 +204,7 @@ class AudioPlayer(
                         renderer = preparedRenderer
                         preparedRenderer?.setVolume(effectiveVolume())
                         preparedRenderer?.normalizationGain = normalizationGain
+                        preparedRenderer?.bassSwap?.cutDb = bassCutDb
                         isPaused = startPaused
                         isRunning = false
                         acceptingSeeks = true
@@ -234,6 +236,7 @@ class AudioPlayer(
             synchronized(preparationLock) {
                 it.setVolume(effectiveVolume())
                 it.normalizationGain = normalizationGain
+                it.bassSwap.cutDb = bassCutDb
                 it.setPreferredDevice(preferredDevice)
             }
             it.setPlaybackSpeed(currentPlaybackSpeed)
@@ -588,6 +591,13 @@ class AudioPlayer(
         synchronized(preparationLock) {
             normalizationGain = gain.coerceAtLeast(1f)
             renderer?.normalizationGain = normalizationGain
+        }
+    }
+
+    fun setBassCut(db: Float) {
+        synchronized(preparationLock) {
+            bassCutDb = db
+            renderer?.bassSwap?.cutDb = db
         }
     }
 
