@@ -712,7 +712,8 @@ class MusicService :
             )
         scrobbleManager = ScrobbleManager(serviceScope)
         listeningHistory = AndroidListeningHistory(player, serviceScope, getKoin().get<PlayHistoryRepository>()::recordLocalPlay)
-        djAnnouncer = DjAnnouncer(this, serviceScope, player.currentSong, getKoin().get(), getKoin().get()).also { it.start() }
+        djAnnouncer =
+            DjAnnouncer(this, serviceScope, player.currentSong, player.isPlaying, getKoin().get(), getKoin().get()).also { it.start() }
         syncPlayback =
             AndroidDeviceConnectPlayback(
                 player = player,

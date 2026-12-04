@@ -13,6 +13,13 @@ import com.metrolist.shared.generated.resources.dj_line_next
 import com.metrolist.shared.generated.resources.dj_line_switch
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.utils.Logger
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.getString
 
@@ -21,15 +28,39 @@ import org.jetbrains.compose.resources.getString
  * Lines come from localized templates, or from the lyrics AI provider when "DJ with AI" is on (templates stay the fallback).
  */
 class DjSession(
-    private val aiClient: LyricsTranslationClient,
+    // Resolved only when "DJ with AI" is on; null keeps the template lines.
+    private val aiClient: () -> LyricsTranslationClient?,
     private val favoriteArtists: suspend () -> List<String>,
 ) {
     private var songsSinceLine = SONGS_PER_BLOCK
     private var previousSong: SongItem? = null
     private var spokeOnce = false
 
+    /**
+     * Speaks a line through [speak] when a new song starts playing. Metadata updates of the same song are ignored,
+     * and a skip cancels a line that is still being written or spoken.
+     */
+    suspend fun run(
+        currentSong: Flow<SongItem?>,
+        isPlaying: Flow<Boolean>,
+        languageTag: () -> String,
+        speak: suspend (String) -> Unit,
+    ) {
+        currentSong.filterNotNull().distinctUntilChangedBy { it.id }.collectLatest { song ->
+            isPlaying.first { it }
+            // One failed line must not silence the DJ for the rest of the session.
+            try {
+                onSongStarted(song, languageTag())?.let { speak(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.w("DJ", "DJ line failed", e)
+            }
+        }
+    }
+
     /** Returns the line to speak for [song], or null when the DJ stays quiet for this song. */
-    suspend fun onSongStarted(
+    private suspend fun onSongStarted(
         song: SongItem,
         languageTag: String,
     ): String? {
@@ -57,8 +88,8 @@ class DjSession(
             val provider = settings.lyricsAiProvider
             val (apiKey, baseUrl) = settings.lyricsAiCredentials(provider)
             withTimeoutOrNull(AI_TIMEOUT_MS) {
-                aiClient
-                    .writeDjLine(
+                aiClient()
+                    ?.writeDjLine(
                         provider = provider,
                         apiKey = apiKey,
                         baseUrl = baseUrl,
@@ -67,7 +98,7 @@ class DjSession(
                         currentSong = "${song.title} - $artist",
                         previousSong = previous?.let { "${it.title} - ${it.artistNames()}" },
                         favoriteArtists = favorites,
-                    ).getOrNull()
+                    )?.getOrNull()
             }?.let {
                 spokeOnce = true
                 return it

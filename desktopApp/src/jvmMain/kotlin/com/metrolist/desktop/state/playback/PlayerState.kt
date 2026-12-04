@@ -1949,7 +1949,7 @@ object PlayerState {
                 if (it) rearmPendingExplicitRadioBootstrap()
             }
         }
-        DesktopDjAnnouncer(scope, player.currentSong, { GlobalContext.get().get() }) { ducked ->
+        DesktopDjAnnouncer(scope, player.currentSong, player.isPlaying, { GlobalContext.getOrNull()?.get() }) { ducked ->
             if (!castManager.state.value.isConnected) updateVideoAudioRouting(if (ducked) volume * DjSession.DUCK_VOLUME else volume)
         }.start()
         scope.launch {

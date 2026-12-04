@@ -18,8 +18,6 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.playback.DjSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import java.util.Locale
 import java.util.UUID
@@ -29,11 +27,12 @@ internal class DjAnnouncer(
     private val context: Context,
     private val scope: CoroutineScope,
     private val currentSong: StateFlow<SongItem?>,
+    private val isPlaying: StateFlow<Boolean>,
     history: PlayHistoryRepository,
     aiClient: LyricsTranslationClient,
 ) {
     private val session =
-        DjSession(aiClient) {
+        DjSession({ aiClient }) {
             history
                 .getArtistStats(limit = 3, sinceMs = System.currentTimeMillis() - DjSession.FAVORITES_WINDOW_MS)
                 .map { it.name }
@@ -59,9 +58,7 @@ internal class DjAnnouncer(
 
     fun start() {
         scope.launch {
-            currentSong.filterNotNull().collectLatest { song ->
-                session.onSongStarted(song, Locale.getDefault().toLanguageTag())?.let(::speak)
-            }
+            session.run(currentSong, isPlaying, { Locale.getDefault().toLanguageTag() }, ::speak)
         }
     }
 

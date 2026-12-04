@@ -12,8 +12,6 @@ import com.metrolist.shared.playback.DjSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import java.util.Locale
@@ -25,22 +23,20 @@ import java.util.Locale
 internal class DesktopDjAnnouncer(
     private val scope: CoroutineScope,
     private val currentSong: StateFlow<SongItem?>,
-    aiClient: () -> LyricsTranslationClient,
+    private val isPlaying: StateFlow<Boolean>,
+    aiClient: () -> LyricsTranslationClient?,
     private val duck: (Boolean) -> Unit,
 ) {
-    // Lazy: PlayerState can initialise before Koin has started.
-    private val session by lazy {
-        DjSession(aiClient()) {
+    private val session =
+        DjSession(aiClient) {
             HistoryRepository
                 .getArtistStats(limit = 3, sinceMs = System.currentTimeMillis() - DjSession.FAVORITES_WINDOW_MS)
                 .map { it.name }
         }
-    }
 
     fun start() {
         scope.launch {
-            currentSong.filterNotNull().collectLatest { song ->
-                val text = session.onSongStarted(song, Locale.getDefault().toLanguageTag()) ?: return@collectLatest
+            session.run(currentSong, isPlaying, { Locale.getDefault().toLanguageTag() }) { text ->
                 duck(true)
                 try {
                     runInterruptible(Dispatchers.IO) { speak(text) }
