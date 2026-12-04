@@ -88,6 +88,8 @@ import com.metrolist.shared.constants.DevtoolsUnlockedKey
 import com.metrolist.shared.constants.DisableAnimatedArtworkOnMobileDataKey
 import com.metrolist.shared.constants.DiscordAlbumTemplateKey
 import com.metrolist.shared.constants.DiscordPendingAuthSessionKey
+import com.metrolist.shared.constants.DjEnabledKey
+import com.metrolist.shared.constants.DjUseAiKey
 import com.metrolist.shared.constants.DownloadQueueJsonKey
 import com.metrolist.shared.constants.DownloadedCollectionSortDirectionKey
 import com.metrolist.shared.constants.DownloadedCollectionSortKey
@@ -522,6 +524,8 @@ class Settings(
     var crossfadeDuration by preference(10f)
     var crossfadeGapless by preference(true)
     var sponsorBlockEnabled by preference(SponsorBlockEnabledKey, false)
+    var djEnabled by preference(DjEnabledKey, false)
+    var djUseAi by preference(DjUseAiKey, false)
     var skipSilence by preference(false)
     var skipSilenceInstant by preference(false)
     var keepPausedOnSongChange by preference(KeepPausedOnSongChangeKey, false)

@@ -89,6 +89,59 @@ class LyricsTranslationClient(
         ).map { verifiedModel }
     }
 
+    // Writes one short spoken DJ intro with the provider configured for lyrics translation.
+    suspend fun writeDjLine(
+        provider: String,
+        apiKey: String,
+        baseUrl: String,
+        model: String,
+        languageTag: String,
+        currentSong: String,
+        previousSong: String?,
+        favoriteArtists: List<String>,
+    ): Result<String> =
+        runCatchingCancellable {
+            val preset = AiProviderPresets.find(provider)
+            val effectiveModel = if (preset?.keyless == true) model.ifBlank { preset.defaultModel } else model
+            val context =
+                buildJsonObject {
+                    put("language", JsonPrimitive(languageTag))
+                    put("now_playing", JsonPrimitive(currentSong))
+                    previousSong?.let { put("previous", JsonPrimitive(it)) }
+                    put("listener_top_artists", JsonArray(favoriteArtists.map { JsonPrimitive(it) }))
+                }
+            val content =
+                requestStructuredAi(
+                    provider = provider,
+                    apiKey = apiKey,
+                    baseUrl = baseUrl,
+                    model = effectiveModel,
+                    systemPrompt =
+                        "You are a warm, upbeat radio DJ inside a music app. Write one spoken intro of at most two short " +
+                            "sentences for the song that is starting. It will be read aloud by text-to-speech, so use no emoji, " +
+                            "markup or lists. Write in the language given by the BCP 47 tag in `language`. You may mention the " +
+                            "previous song or the listener's favourite artists, but never invent facts about the music.",
+                    userPrompt = context.toString(),
+                    schemaName = "dj_line",
+                    schema =
+                        buildJsonObject {
+                            put("type", JsonPrimitive("object"))
+                            put("properties", buildJsonObject { put("line", buildJsonObject { put("type", JsonPrimitive("string")) }) })
+                            put("required", JsonArray(listOf(JsonPrimitive("line"))))
+                            put("additionalProperties", JsonPrimitive(false))
+                        },
+                    maxTokens = 1024,
+                    // 1.0 is the API default; some current Claude models reject any other temperature.
+                    temperature = 1.0,
+                ).getOrThrow()
+            parseJsonObjectPayload(content)
+                ?.get("line")
+                ?.let { (it as? JsonPrimitive)?.contentOrNull }
+                ?.trim()
+                ?.takeIf(String::isNotEmpty)
+                ?: error("Empty DJ line")
+        }
+
     private suspend fun validateAiCredentials(
         provider: String,
         apiKey: String,

@@ -5474,6 +5474,14 @@
     <string name="sponsorblock_podcasts">SponsorBlock (podcasts)</string>
     <string name="sponsorblock_podcasts_description">Skip sponsors, self-promotion and interaction reminders in podcast episodes only. (https://sponsor.ajay.app)</string>
     <string name="sponsorblock_skipped">Skipped promotional segment</string>
+    <string name="dj_mode">DJ</string>
+    <string name="dj_mode_description">A voice introduces songs every few tracks, using your listening history</string>
+    <string name="dj_use_ai">DJ with AI</string>
+    <string name="dj_use_ai_description">Write the DJ lines with the AI provider set up for lyrics translation. Uses your API key and may cost money</string>
+    <string name="dj_line_first">Hi, I am your DJ. Let us start with %1$s by %2$s.</string>
+    <string name="dj_line_next">That was %1$s. Now, %2$s by %3$s.</string>
+    <string name="dj_line_favorite">You have been listening to a lot of %1$s lately. Here is %2$s by %3$s.</string>
+    <string name="dj_line_switch">Let us change the vibe a little. This is %1$s by %2$s.</string>
     <string name="episode_played">Played</string>
     <string name="lastfm_service_error">Last.fm sign-in is unavailable. Please try again later.</string>
     <string name="crash_logs" translatable="false">Crash logs</string>

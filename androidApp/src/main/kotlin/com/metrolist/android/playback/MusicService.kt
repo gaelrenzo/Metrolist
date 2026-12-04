@@ -418,6 +418,7 @@ class MusicService :
         )
     }
     private lateinit var listeningHistory: AndroidListeningHistory
+    private var djAnnouncer: DjAnnouncer? = null
     private val externalReportingEnabled: Boolean get() = listeningHistory.enabled
     lateinit var sleepTimerController: SleepTimerController
         private set
@@ -711,6 +712,7 @@ class MusicService :
             )
         scrobbleManager = ScrobbleManager(serviceScope)
         listeningHistory = AndroidListeningHistory(player, serviceScope, getKoin().get<PlayHistoryRepository>()::recordLocalPlay)
+        djAnnouncer = DjAnnouncer(this, serviceScope, player.currentSong, getKoin().get(), getKoin().get()).also { it.start() }
         syncPlayback =
             AndroidDeviceConnectPlayback(
                 player = player,
@@ -3402,6 +3404,7 @@ class MusicService :
             return
         }
         playbackBenchmark.cancel()
+        djAnnouncer?.release()
         // A failure while saving state must not leak the session, or the next service fails with a duplicate session ID.
         try {
             releasePlaybackState()

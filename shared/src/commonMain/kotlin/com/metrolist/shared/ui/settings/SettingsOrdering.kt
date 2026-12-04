@@ -83,6 +83,8 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
                         "seekDuration",
                         "playbackSpeed",
                         "sponsorBlockEnabled",
+                        "djEnabled",
+                        "djUseAi",
                         "skipSilence",
                         "skipSilenceInstant",
                         "autoSkipOnError",

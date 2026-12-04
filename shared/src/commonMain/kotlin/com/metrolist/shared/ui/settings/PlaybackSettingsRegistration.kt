@@ -103,6 +103,21 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                     checked = settings.sponsorBlockEnabled,
                 ) { settings.sponsorBlockEnabled = it }
             }
+            if (host.platform == SettingsPlatform.ANDROID) {
+                switch(
+                    id = "djEnabled",
+                    title = stringResource(Res.string.dj_mode),
+                    description = stringResource(Res.string.dj_mode_description),
+                    checked = settings.djEnabled,
+                ) { settings.djEnabled = it }
+                switch(
+                    id = "djUseAi",
+                    title = stringResource(Res.string.dj_use_ai),
+                    description = stringResource(Res.string.dj_use_ai_description),
+                    checked = settings.djUseAi,
+                    enabled = settings.djEnabled,
+                ) { settings.djUseAi = it }
+            }
             switch(
                 id = "skipSilence",
                 title = stringResource(Res.string.skip_silence),
