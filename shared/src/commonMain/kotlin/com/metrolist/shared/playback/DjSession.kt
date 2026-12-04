@@ -116,7 +116,7 @@ class DjSession(
     private fun SongItem.artistNames() = artists.joinToString { it.name }
 
     companion object {
-        const val SONGS_PER_BLOCK = 4
+        const val SONGS_PER_BLOCK = 1
         const val AI_TIMEOUT_MS = 8_000L
         const val FAVORITES_WINDOW_MS = 30L * 24 * 60 * 60 * 1000
 

@@ -5475,7 +5475,7 @@
     <string name="sponsorblock_podcasts_description">Skip sponsors, self-promotion and interaction reminders in podcast episodes only. (https://sponsor.ajay.app)</string>
     <string name="sponsorblock_skipped">Skipped promotional segment</string>
     <string name="dj_mode">DJ</string>
-    <string name="dj_mode_description">A voice introduces songs every few tracks, using your listening history</string>
+    <string name="dj_mode_description">A voice introduces each song, using your listening history</string>
     <string name="dj_use_ai">DJ with AI</string>
     <string name="dj_use_ai_description">Write the DJ lines with the AI provider set up for lyrics translation. Uses your API key and may cost money</string>
     <string name="dj_line_first">Hi, I am your DJ. Let us start with %1$s by %2$s.</string>

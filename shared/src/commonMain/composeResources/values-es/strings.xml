@@ -2639,4 +2639,12 @@
     <string name="wrapped_longest_streak">Tu racha más larga</string>
     <string name="wrapped_longest_session">Su sesión más larga</string>
     <string name="wrapped_biggest_day">Tu día más grande</string>
+    <string name="dj_mode">DJ</string>
+    <string name="dj_mode_description">Una voz presenta cada canción según lo que escuchas</string>
+    <string name="dj_use_ai">DJ con IA</string>
+    <string name="dj_use_ai_description">Escribe las frases del DJ con el proveedor de IA configurado para traducir letras. Usa tu clave de API y puede tener costo</string>
+    <string name="dj_line_first">Hola, soy tu DJ. Empezamos con %1$s de %2$s.</string>
+    <string name="dj_line_next">Eso fue %1$s. Ahora, %2$s de %3$s.</string>
+    <string name="dj_line_favorite">Últimamente escuchas mucho a %1$s. Aquí va %2$s de %3$s.</string>
+    <string name="dj_line_switch">Cambiemos un poco el ritmo. Esta es %1$s de %2$s.</string>
 </resources>
