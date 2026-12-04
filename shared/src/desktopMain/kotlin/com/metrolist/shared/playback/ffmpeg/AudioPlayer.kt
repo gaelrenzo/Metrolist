@@ -594,6 +594,9 @@ class AudioPlayer(
         }
     }
 
+    val outroStarted: Boolean
+        get() = synchronized(preparationLock) { renderer?.outro?.outroStarted == true }
+
     fun setBassCut(db: Float) {
         synchronized(preparationLock) {
             bassCutDb = db

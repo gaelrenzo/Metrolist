@@ -2018,6 +2018,8 @@ class ExoPlaybackPlayer(
         applyPlaybackGains()
     }
 
+    override val outroStarted: Boolean get() = silenceSupport[exo]?.outroStarted == true
+
     override fun setCrossfadeBassCut(
         outgoingDb: Float,
         incomingDb: Float,

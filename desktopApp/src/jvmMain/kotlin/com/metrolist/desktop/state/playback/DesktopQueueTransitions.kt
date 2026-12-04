@@ -4,6 +4,7 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.isPodcast
 import com.metrolist.shared.playback.MusicPlayer
 import com.metrolist.shared.playback.MusicQueue
+import com.metrolist.shared.playback.crossfadeStartsNow
 import com.metrolist.shared.playback.playbackCrossfadeBassCutDb
 import com.metrolist.shared.playback.playbackCrossfadeGains
 import com.metrolist.shared.settings.Settings
@@ -214,7 +215,7 @@ internal class DesktopQueueTransitions(
     ) {
         player.setCrossfadeSampling(fadeDurationMs)
         combine(player.currentPosition, player.duration, player.playbackSpeed, player.isPlaying) { position, duration, speed, playing ->
-            playing && desktopRemainingOutputMs(position, duration, speed) <= fadeDurationMs
+            playing && crossfadeStartsNow(desktopRemainingOutputMs(position, duration, speed), fadeDurationMs, player.outroStarted)
         }.first { it }
         if (!allowed() || !hasCurrentTarget() || preloadToken != token || !player.isPreloadedNextActive(token)) {
             player.setCrossfadeSampling(null)

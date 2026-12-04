@@ -93,6 +93,9 @@ interface AndroidPlaybackPlayer {
 
     fun setNextVolume(level: Float)
 
+    /** Whether the current song has reached its fade-out or closing silence. */
+    val outroStarted: Boolean get() = false
+
     /** Bass cut in dB on the outgoing and incoming player during a crossfade; (0, 0) clears it everywhere. */
     fun setCrossfadeBassCut(
         outgoingDb: Float,

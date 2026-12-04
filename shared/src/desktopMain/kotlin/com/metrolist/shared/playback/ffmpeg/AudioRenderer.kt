@@ -8,6 +8,7 @@ import com.metrolist.shared.equalizer.MAX_AUDIO_BOOST_DB
 import com.metrolist.shared.equalizer.MIN_AUDIO_PREAMP_DB
 import com.metrolist.shared.equalizer.ParametricEqualizer
 import com.metrolist.shared.playback.BassSwapFilter
+import com.metrolist.shared.playback.OutroDetector
 import com.metrolist.shared.playback.normalizationBoostPcm16
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.youtube.playback.PlaybackEventKind
@@ -107,6 +108,7 @@ class AudioRenderer internal constructor(
     private var tempoProcessor: AudioTempoProcessor? = null
     private val equalizer = ParametricEqualizer(sampleRate, channelCount)
     val bassSwap = BassSwapFilter(sampleRate, channelCount)
+    val outro = OutroDetector(sampleRate, channelCount)
     private val positionClock = AudioPositionClock(audioFormat.sampleRate)
     private val silenceSkipper = PcmSilenceSkipper(sampleRate, channelCount)
 
@@ -138,7 +140,11 @@ class AudioRenderer internal constructor(
                 val current = configuration()
                 equalizer.update(current.profile)
                 val boostDb = current.preampDb.coerceIn(MIN_AUDIO_PREAMP_DB, MAX_AUDIO_BOOST_DB)
-                val equalized = equalize(data, boostDb).also(bassSwap::processPcm16Le)
+                val equalized =
+                    equalize(data, boostDb).also {
+                        bassSwap.processPcm16Le(it)
+                        outro.acceptPcm16Le(it)
+                    }
                 val (enabled, instant) = silenceSettings()
                 val input = silenceSkipper.process(equalized, enabled, instant, positionClock::skipSilence)
                 val chunks =

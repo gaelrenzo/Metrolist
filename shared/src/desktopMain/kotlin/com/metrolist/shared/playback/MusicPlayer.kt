@@ -1308,6 +1308,9 @@ class MusicPlayer(
         player.close()
     }
 
+    /** Whether the current song has reached its fade-out or closing silence; see [OutroDetector]. */
+    val outroStarted: Boolean get() = audioPlayer.outroStarted
+
     /** Bass cut in dB on the outgoing and incoming song during a crossfade; 0 leaves the audio untouched. */
     fun setCrossfadeBassCut(
         outgoingDb: Float,

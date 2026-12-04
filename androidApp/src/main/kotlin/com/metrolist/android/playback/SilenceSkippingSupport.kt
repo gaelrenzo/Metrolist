@@ -60,6 +60,8 @@ internal class SilenceSkippingSupport(
     var audioOutputDetails: Map<String, String> = emptyMap()
         private set
 
+    val outroStarted: Boolean get() = equalizer?.outroStarted == true
+
     fun setBassCut(db: Float) {
         equalizer?.bassCutDb = db
     }

@@ -157,9 +157,10 @@ internal class AndroidQueueTransitions(
                         repeatMode = queue.repeatMode.value,
                         isGapless = isGapless,
                         stopAfterCurrentSong = sleepTimer.isStopAfterCurrentSong,
+                        outroStarted = player.outroStarted,
                     )
                 ) {
-                    startAndroidCrossfade()
+                    startAndroidCrossfade(crossfadeDurationMs)
                 }
             }
         }
@@ -388,7 +389,7 @@ internal class AndroidQueueTransitions(
         player.cancelNext()
     }
 
-    fun startAndroidCrossfade() {
+    fun startAndroidCrossfade(fadeDurationMs: Long) {
         if (AndroidDeviceConnect.manager.remote.isActive || AndroidListenTogetherManager.isGuestPlaybackLocked) return
         val token = nextTrackPreloadToken ?: return
         val resource = nextTrackPreloadResource ?: return
@@ -413,7 +414,7 @@ internal class AndroidQueueTransitions(
                     if (advanceAfterAbort) onAdvance()
                     return@launch
                 }
-                val endPositionMs = player.duration.value
+                val songEndMs = player.duration.value
                 val renderWaitStartedAt = SystemClock.elapsedRealtime()
                 while (
                     isActive && isPreloadedPlaybackModeCurrent() && player.isPreloadedPlaybackActive(token) &&
@@ -432,6 +433,8 @@ internal class AndroidQueueTransitions(
                     return@launch
                 }
                 val startPositionMs = player.getRealtimePositionMs()
+                // Started early at a detected outro: fade over the configured length, not the whole remaining tail.
+                val endPositionMs = minOf(songEndMs, startPositionMs + fadeDurationMs)
                 var progress = if (crossfadeCompletionGuard.hasConsumedCompletion) 1f else 0f
                 crossfadeController.start(
                     nextSong = nextSong,

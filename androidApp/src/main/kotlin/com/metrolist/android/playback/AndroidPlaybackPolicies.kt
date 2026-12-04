@@ -85,6 +85,7 @@ import com.metrolist.shared.playback.PlaybackRecoveryBudget
 import com.metrolist.shared.playback.PlaybackRecoveryPolicy
 import com.metrolist.shared.playback.QueuePlaybackRequest
 import com.metrolist.shared.playback.SleepTimerController
+import com.metrolist.shared.playback.crossfadeStartsNow
 import com.metrolist.shared.playback.findPlaybackHttpStatusCode
 import com.metrolist.shared.playback.isAutoMixQueueSource
 import com.metrolist.shared.playback.isRecommendationGeneratedQueueSource
@@ -231,11 +232,12 @@ internal fun shouldStartAndroidCrossfade(
     repeatMode: Int,
     isGapless: Boolean,
     stopAfterCurrentSong: Boolean,
+    outroStarted: Boolean = false,
 ): Boolean {
     if (!isPlaying || !crossfadeEnabled || isCrossfading || isGapless || stopAfterCurrentSong || durationMs <= 0L) return false
     if (repeatMode == Player.REPEAT_MODE_ONE || playbackPositionMs <= 500L) return false
     val remainingMs = durationMs - playbackPositionMs
-    return remainingMs in 1L..crossfadeDurationMs
+    return remainingMs >= 1L && crossfadeStartsNow(remainingMs, crossfadeDurationMs, outroStarted)
 }
 
 internal class CrossfadeCompletionGuard {
